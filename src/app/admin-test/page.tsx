@@ -1,0 +1,2 @@
+import { requireRole } from "@/lib/auth/permissions";import { signOut } from "@/lib/auth/actions";
+export default async function Page(){const {user,profile}=await requireRole("admin");return <main className="auth-page"><section className="auth-shell"><div className="auth-content"><h1>Welcome, Admin</h1><p>{profile.email}</p><p>User ID: {user.id}</p><p>Role: Admin · Authenticated · Admin authorization confirmed · Account {profile.is_active?"active":"inactive"}</p><form action={signOut}><button className="button button-orange">Log out</button></form></div></section></main>}
