@@ -1,6 +1,6 @@
 # SkillBridge Supabase setup
 
-This repository currently uses one ordered migration: `migrations/001_skillbridge_foundation.sql`. It is the complete initial schema for a new Supabase project. It creates the `app_role` enum; common profiles, institutions, learner profiles and mentor profiles; indexes and timestamp triggers; role helper and atomic Auth user trigger; RLS policies and column grants; and private avatar/evidence buckets and object policies. Do not run it against production without first reviewing the SQL and taking a backup. It uses `CREATE ... IF NOT EXISTS` and replaces known policies/triggers; it does not drop application tables or data.
+This repository uses the foundation migration `migrations/001_skillbridge_foundation.sql` and profile migration `migrations/002_profile_management.sql`. The foundation creates the `app_role` enum; common profiles, institutions, learner profiles and mentor profiles; indexes and timestamp triggers; role helper and atomic Auth user trigger; RLS policies and column grants; and private avatar/evidence buckets and object policies. Migration 002 adds optional learner bio, degree/program, graduation year, career interests, and career objective fields with a year constraint and narrow column update grants. Review migrations and take a backup before applying to production. Migration 002 does not replace policies or modify existing profile data.
 
 ## Ordered setup
 
@@ -13,6 +13,8 @@ This repository currently uses one ordered migration: `migrations/001_skillbridg
 7. Start the app with `npm run dev`, register learner and mentor accounts, and confirm `profiles` plus the correct one role-specific row appear. Test the role pages and logout as separate users.
 
 ## Schema and authorization
+
+For the profile management milestone, run `migrations/002_profile_management.sql` in Supabase SQL Editor after the foundation migration, then run `verification/verify_schema.sql`. The profile editor reports a save error if migration 002 has not been applied.
 
 Supabase `auth.users` remains the sole credential store. `handle_new_user()` validates the public role and required role metadata; within the Auth insert transaction it creates exactly one common profile and one matching learner or mentor profile. Unsupported roles, missing fields, or invalid experience reject signup atomically. Institution names from public signup are not auto-created or attached; association stays nullable until an authorized institution match is implemented.
 

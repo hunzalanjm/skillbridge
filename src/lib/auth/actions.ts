@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { dashboardPath } from "@/lib/auth/permissions";
 
 function str(form: FormData, key: string) { return String(form.get(key) ?? "").trim(); }
 function authError(message: string) { return { error: message }; }
@@ -33,8 +34,8 @@ export async function signIn(form:FormData) {
   if(error){logAuthFailure("password sign-in",error);return authError("Email or password is incorrect, or the email has not been verified.");}
   const {data:{user}}=await supabase.auth.getUser(); if(!user)return authError("Could not establish a session.");
   const {data:profile}=await supabase.from("profiles").select("role,is_active").eq("id",user.id).maybeSingle();
-  if(!profile||!profile.is_active){await supabase.auth.signOut();return authError("This account is not active. Contact your platform administrator.");}
-  redirect(profile.role==="learner"?"/learner-test":profile.role==="mentor"?"/mentor-test":"/admin-test");
+  if(!profile||!profile.is_active){await supabase.auth.signOut({scope:"local"});return authError("This account is not active. Contact your platform administrator.");}
+  redirect(dashboardPath(profile.role));
 }
 export async function signOut(){const supabase=await createSupabaseServerClient();await supabase.auth.signOut({scope:"local"});redirect("/login");}
 export async function requestReset(form:FormData){const email=str(form,"email");if(!/^\S+@\S+\.\S+$/.test(email))return authError("Enter a valid email address.");const supabase=await createSupabaseServerClient();const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${process.env.NEXT_PUBLIC_SITE_URL??"http://localhost:3000"}/auth/callback?next=/reset-password`});if(error){logAuthFailure("password recovery",error);return authError("Unable to request a reset right now.");}return {success:"If an account exists for that email, password reset instructions will arrive shortly."};}

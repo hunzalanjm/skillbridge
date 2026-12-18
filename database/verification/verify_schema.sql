@@ -9,6 +9,13 @@ from information_schema.columns where table_schema='public'
  and table_name in ('profiles','learner_profiles','mentor_profiles','institutions')
 order by table_name,ordinal_position;
 
+-- Migration 002 check: all five learner profile fields should exist after applying it.
+select required.column_name, (actual.column_name is not null) as exists
+from (values ('bio'),('degree_program'),('graduation_year'),('career_interests'),('career_objective')) as required(column_name)
+left join information_schema.columns actual on actual.table_schema='public'
+ and actual.table_name='learner_profiles' and actual.column_name=required.column_name
+order by required.column_name;
+
 select tc.table_name,tc.constraint_name,tc.constraint_type,kcu.column_name,
  ccu.table_name as referenced_table,ccu.column_name as referenced_column
 from information_schema.table_constraints tc
