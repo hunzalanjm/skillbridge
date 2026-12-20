@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/lib/auth/actions";
+import { NotificationLink } from "@/components/dashboard/notification-link";
 
 type Role = "learner" | "mentor" | "admin";
 type NavItem = { label: string; href: string };
 const nav: Record<Role, NavItem[]> = {
-  learner: [{ label: "Overview", href: "/learner/dashboard" }, { label: "My profile", href: "/learner/profile" }, { label: "Projects", href: "/learner/dashboard#projects" }, { label: "Skills", href: "/learner/dashboard#skills" }, { label: "Activity", href: "/learner/dashboard#activity" }],
-  mentor: [{ label: "Overview", href: "/mentor/dashboard" }, { label: "My profile", href: "/mentor/profile" }, { label: "Assigned learners", href: "/mentor/dashboard#learners" }, { label: "Evaluations", href: "/mentor/dashboard#evaluations" }, { label: "Activity", href: "/mentor/dashboard#activity" }],
-  admin: [{ label: "Overview", href: "/admin/dashboard" }, { label: "Users", href: "/admin/dashboard#users" }, { label: "Institutions", href: "/admin/dashboard#institutions" }, { label: "Activity", href: "/admin/dashboard#activity" }],
+  learner: [{ label: "Overview", href: "/learner/dashboard" }, { label: "My profile", href: "/learner/profile" }, { label: "Skills", href: "/learner/skills" }, { label: "Projects & tasks", href: "/learner/projects" }, { label: "Evidence", href: "/learner/evidence" }, { label: "Evaluations", href: "/learner/evaluations" }, { label: "My progress", href: "/learner/progress" }, { label: "Industry roles", href: "/learner/industry" }, { label: "Gap analysis", href: "/learner/gaps" }, { label: "Reports", href: "/reports" }, { label: "Notifications", href: "/notifications" }],
+  mentor: [{ label: "Overview", href: "/mentor/dashboard" }, { label: "My profile", href: "/mentor/profile" }, { label: "Assigned learners", href: "/mentor/learners" }, { label: "Review queue", href: "/mentor/reviews" }, { label: "Evaluations", href: "/mentor/evaluations" }, { label: "Learner analytics", href: "/mentor/analytics" }, { label: "Industry requirements", href: "/mentor/industry" }, { label: "Reports", href: "/reports" }, { label: "Notifications", href: "/notifications" }],
+  admin: [{ label: "Overview", href: "/admin/dashboard" }, { label: "Users", href: "/admin/users" }, { label: "Institutions", href: "/admin/institutions" }, { label: "Reports", href: "/reports" }, { label: "Industry frameworks", href: "/admin/industry" }, { label: "Announcements", href: "/admin/industry#announcements" }, { label: "Notifications", href: "/notifications" }],
 };
 const title: Record<Role, string> = { learner: "Learner workspace", mentor: "Mentor workspace", admin: "Administration" };
 
@@ -24,7 +25,7 @@ export function DashboardShell({ role, name, email, active, children }: { role: 
       <header className="dashboard-header">
         <details className="dashboard-mobile-menu"><summary aria-label="Open navigation"><span></span><span></span><span></span></summary><nav aria-label="Mobile navigation">{nav[role].map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}</nav></details>
         <Link className="dashboard-mobile-brand" href="/">Skill<span>Bridge</span></Link>
-        <div className="dashboard-header-right"><span className="notification-placeholder" aria-label="Notifications">Notifications</span><details className="profile-menu"><summary><span className="mini-avatar">{name.slice(0, 1).toUpperCase() || "U"}</span><span className="profile-menu-name">{name}<small>{email}</small></span><span aria-hidden="true">⌄</span></summary><div className="profile-menu-panel"><Link href={profileHref}>{role === "admin" ? "Admin overview" : "Profile settings"}</Link><form action={signOut}><button>Log out</button></form></div></details></div>
+        <div className="dashboard-header-right"><NotificationLink/><details className="profile-menu"><summary><span className="mini-avatar">{name.slice(0, 1).toUpperCase() || "U"}</span><span className="profile-menu-name">{name}<small>{email}</small></span><span aria-hidden="true">⌄</span></summary><div className="profile-menu-panel"><Link href={profileHref}>{role === "admin" ? "Admin overview" : "Profile settings"}</Link><form action={signOut}><button>Log out</button></form></div></details></div>
       </header>
       <main className="dashboard-content">{children}</main>
     </div>

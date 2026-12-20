@@ -1,0 +1,18 @@
+import { DashboardShell, DashboardHeading, EmptyState } from "@/components/dashboard/dashboard-shell";
+import { requireRole } from "@/lib/auth/permissions";
+import { runGapAnalysis } from "@/lib/industry/actions";
+
+export default async function LearnerGapsPage() {
+  const { supabase, profile, user } = await requireRole("learner");
+  const [rolesRes, historyRes] = await Promise.all([
+    supabase.from("industry_roles").select("id,title,industry_sectors(name),industry_framework_versions(id,version,status)").eq("active", true).order("title"),
+    supabase.from("gap_analyses").select("id,role_title,framework_version,weighted_coverage,total_requirements,mandatory_requirements,met_requirements,summary,created_at,requirement_snapshot,gap_analysis_results(*)").eq("learner_id", user.id).order("created_at", { ascending: false }).limit(20),
+  ]);
+  const activeRoles = (rolesRes.data ?? []).filter((role) => role.industry_framework_versions?.some((version) => version.status === "Active"));
+  return <DashboardShell role="learner" name={profile.full_name} email={profile.email} active="/learner/gaps">
+    <DashboardHeading kicker="MODULE 13 · INDUSTRY ALIGNMENT" title="Competency gap analysis" description="The analysis counts only mentor-verified proficiency toward weighted requirement coverage. It is not certification, job readiness or a hiring decision." />
+    {(rolesRes.error || historyRes.error) && <p role="alert">Gap analysis data could not be loaded. Confirm migration 005 is applied.</p>}
+    <form action={runGapAnalysis} className="profile-editor-card"><h2>Compare with an industry role</h2><label>Active role<select name="role_id" required defaultValue=""><option value="">Choose a role</option>{activeRoles.map((role) => <option key={role.id} value={role.id}>{role.title} · {role.industry_sectors?.[0]?.name}</option>)}</select></label><p>Self-reported skill matches remain unverified. Requirements that ask for evidence count as met only when linked evidence is approved.</p><button className="button button-orange" disabled={!activeRoles.length}>Run analysis</button></form>
+    {historyRes.data?.length ? historyRes.data.map((analysis) => { const rows = analysis.gap_analysis_results ?? []; return <article className="dashboard-info-card" key={analysis.id}><h2>{analysis.role_title} · Framework v{analysis.framework_version}</h2><p>{new Date(analysis.created_at).toLocaleString()} · {analysis.met_requirements}/{analysis.total_requirements} requirements met{analysis.total_requirements ? ` · ${analysis.weighted_coverage}% weighted coverage` : " · Not enough requirements to assess"}</p><p>{analysis.summary}</p><div className="gap-table-wrap"><table className="gap-table"><thead><tr><th>Competency</th><th>Required</th><th>Supported</th><th>Verification</th><th>Evidence</th><th>Gap</th><th>Next action</th></tr></thead><tbody>{rows.map((row: { id: string; competency_name: string; required_level: string; supported_level: string | null; verification_state: string; evidence_state: string; severity: string; recommendation: string; required_weight: number; mandatory: boolean }) => <tr key={row.id}><td>{row.competency_name}<br /><small>{row.mandatory ? "Mandatory" : "Optional"} · weight {row.required_weight}/4</small></td><td>{row.required_level}</td><td>{row.supported_level ?? "—"}</td><td>{row.verification_state}</td><td>{row.evidence_state}</td><td><span className="gap-badge">{row.severity}</span></td><td>{row.recommendation}</td></tr>)}</tbody></table></div></article>; }) : <EmptyState title="No gap analyses yet" detail="Choose an active industry role to compare its requirements with your saved skill and approved evidence records." />}
+  </DashboardShell>;
+}

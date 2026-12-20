@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { APP_CONFIG } from "@/config/app";
 import "@/styles/globals.css";
+import "@/styles/modules.css";
 
 export const metadata: Metadata = {
   title: APP_CONFIG.name,

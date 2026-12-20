@@ -1,0 +1,8 @@
+import { DashboardShell, DashboardHeading, EmptyState } from "@/components/dashboard/dashboard-shell";
+import { requireRole } from "@/lib/auth/permissions";
+
+export default async function EvaluationsPage() {
+  const { supabase, profile, user } = await requireRole("learner");
+  const { data: evaluations, error } = await supabase.from("evaluations").select("*,evaluation_scores(criterion,score)").eq("learner_id", user.id).eq("status", "Published").order("published_at", { ascending: false });
+  return <DashboardShell role="learner" name={profile.full_name} email={profile.email} active="/learner/evaluations"><DashboardHeading kicker="MODULE 10" title="Mentor evaluations" description="Published competency feedback and rubric scores from your mentors." />{error ? <p role="alert">Evaluations could not be loaded. Check migrations 003 and 004.</p> : null}{evaluations?.length ? evaluations.map((evaluation) => <article className="dashboard-info-card" key={evaluation.id}><h2>{evaluation.evaluation_period || "Mentor evaluation"}</h2><p>{evaluation.context} · Published {evaluation.published_at ? new Date(evaluation.published_at).toLocaleDateString() : ""} · Overall {evaluation.overall_score ?? "—"}/5</p><ul>{evaluation.evaluation_scores?.map((score: { criterion: string; score: number }) => <li key={score.criterion}>{score.criterion}: {score.score}/5</li>)}</ul><h3>Strengths</h3><p>{evaluation.strengths}</p><h3>Areas to improve</h3><p>{evaluation.improvement_areas}</p><h3>Feedback</h3><p>{evaluation.overall_feedback}</p><h3>Recommendations</h3><p>{evaluation.recommendations}</p></article>) : <EmptyState title="No published evaluations" detail="Published mentor evaluations will appear here." />}</DashboardShell>;
+}
